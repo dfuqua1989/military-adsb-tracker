@@ -1,158 +1,1171 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Hormuz Watch — Iran Conflict & Strait Monitor</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body { background: #0b1220; color: #e2e8f0; margin: 0; font-family: system-ui, sans-serif; }
-    .kpi { background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid #334155; }
-    .alert-high { border-left: 4px solid #ef4444; }
-    .alert-med { border-left: 4px solid #f59e0b; }
-    .alert-low { border-left: 4px solid #22d3ee; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Board — Live Military Air &amp; Sea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --abyss:#070B10;
+  --plot:#0E1620;
+  --grid:#1C2A38;
+  --amber:#E8B33C;
+  --cyan:#4FD5C8;
+  --alert:#C4433A;
+  --oil:#B5763A;
+  --bone:#E5EAF0;
+  --mute:#6E8093;
+  --disp:'Saira Condensed',Impact,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--abyss);color:var(--bone);
+  font-family:var(--mono);font-size:12px;
+  overflow:hidden;overflow-x:hidden;
+  overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;
+}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-rows:auto 1fr;height:100%}
+
+/* ---------- status strip ---------- */
+.strip{
+  display:flex;align-items:stretch;gap:0;
+  border-bottom:1px solid var(--grid);
+  background:linear-gradient(180deg,#0B121A,#070B10);
+  min-height:52px;
+}
+.brand{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6px 16px;border-right:1px solid var(--grid);min-width:180px;
+}
+.brand-name{
+  font-family:var(--disp);font-weight:700;font-size:22px;
+  letter-spacing:.16em;text-transform:uppercase;line-height:1;
+}
+.brand-sub{font-size:9px;letter-spacing:.22em;color:var(--mute);text-transform:uppercase;margin-top:4px}
+.readouts{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}
+.readouts::-webkit-scrollbar{display:none}
+.readout{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6px 18px;border-right:1px solid var(--grid);white-space:nowrap;
+}
+.readout-k{font-size:9px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.readout-v{font-family:var(--disp);font-size:21px;font-weight:600;line-height:1.1;letter-spacing:.04em}
+.v-air{color:var(--amber)}
+.v-sea{color:var(--cyan)}
+.v-alert{color:var(--alert)}
+.v-oil{color:var(--oil)}
+.feeds{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:6px 16px}
+.feed{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.led{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
+.led.ok{background:var(--cyan);box-shadow:0 0 7px var(--cyan)}
+.led.ok.pulse{animation:ping .9s ease-out}
+.led.bad{background:var(--alert);box-shadow:0 0 7px var(--alert)}
+@keyframes ping{0%{transform:scale(1);opacity:1}50%{transform:scale(2.1);opacity:.35}100%{transform:scale(1);opacity:1}}
+
+/* ---------- body ---------- */
+.board{display:grid;grid-template-columns:330px 1fr;min-height:0;min-width:0}
+.rail{
+  display:flex;flex-direction:column;min-height:0;min-width:0;
+  border-right:1px solid var(--grid);background:var(--plot);
+}
+
+/* ---------- controls ---------- */
+.controls{padding:12px;border-bottom:1px solid var(--grid);display:flex;flex-direction:column;gap:10px}
+.search{
+  width:100%;padding:8px 10px;background:#060A0F;
+  border:1px solid var(--grid);border-radius:2px;font-size:12px;letter-spacing:.06em;
+}
+.search::placeholder{color:#44566A;letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.toggles{display:flex;gap:6px;flex-wrap:wrap}
+.tog{
+  padding:5px 10px;background:transparent;border:1px solid var(--grid);border-radius:2px;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:var(--mute);
+}
+.tog[aria-pressed="true"]{color:var(--abyss);background:var(--bone);border-color:var(--bone)}
+.tog.t-air[aria-pressed="true"]{background:var(--amber);border-color:var(--amber)}
+.tog.t-sea[aria-pressed="true"]{background:var(--cyan);border-color:var(--cyan)}
+.tog.t-civil[aria-pressed="true"]{background:var(--oil);border-color:var(--oil);color:var(--bone)}
+.tog.t-all[aria-pressed="true"]{background:var(--bone);border-color:var(--bone);color:var(--abyss)}
+.tog.t-zone[aria-pressed="true"]{background:transparent;border-color:var(--cyan);color:var(--cyan)}
+.tog.t-zone[aria-pressed="true"]::before{content:"▣ "}
+.tog.t-zone[aria-pressed="false"]::before{content:"▢ "}
+.tog.t-alert[aria-pressed="true"]{background:var(--alert);border-color:var(--alert);color:var(--bone)}
+.band{display:flex;flex-direction:column;gap:5px}
+.band-row{display:flex;justify-content:space-between;align-items:baseline}
+.band-lab{font-size:9px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.band-val{font-family:var(--disp);font-size:14px;color:var(--amber);letter-spacing:.04em}
+input[type=range]{width:100%;accent-color:var(--amber);height:16px}
+
+/* ---------- track list ---------- */
+.list-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 12px;border-bottom:1px solid var(--grid);
+  font-size:9px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;
+}
+.sorts{display:flex;gap:8px}
+.sort{background:none;border:none;cursor:pointer;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);padding:2px}
+.sort[aria-pressed="true"]{color:var(--amber)}
+.note{padding:6px 12px;border-bottom:1px solid var(--grid);background:rgba(181,118,58,.09);
+  font-size:9.5px;letter-spacing:.09em;color:var(--oil);text-transform:uppercase;line-height:1.5}
+.note[hidden]{display:none}
+.list{overflow-y:auto;flex:1;min-height:0}
+.list::-webkit-scrollbar{width:6px}
+.list::-webkit-scrollbar-thumb{background:var(--grid)}
+.row{
+  display:grid;grid-template-columns:14px 1fr auto;gap:9px;align-items:center;
+  padding:8px 12px;border-bottom:1px solid rgba(28,42,56,.55);
+  cursor:pointer;border-left:2px solid transparent;
+}
+.row:hover{background:rgba(232,179,60,.05)}
+.row.sea:hover{background:rgba(79,213,200,.05)}
+.row.on{background:rgba(232,179,60,.1);border-left-color:var(--amber)}
+.row.sea.on{background:rgba(79,213,200,.1);border-left-color:var(--cyan)}
+.glyph{width:14px;height:14px;color:var(--amber)}
+.row.sea .glyph{color:var(--cyan)}
+.row.civil .glyph{color:var(--mute)}
+.row.civil.tanker .glyph{color:var(--oil)}
+.row.warn .glyph{color:var(--alert)}
+.id{font-size:12px;font-weight:600;letter-spacing:.09em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:9.5px;color:var(--mute);letter-spacing:.07em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.nums{text-align:right;font-size:10px;color:var(--mute);letter-spacing:.05em;line-height:1.5}
+.nums b{color:var(--bone);font-weight:500}
+.empty{padding:20px 14px;color:var(--mute);font-size:11px;line-height:1.7;letter-spacing:.03em;overflow-wrap:anywhere}
+.empty strong{display:block;color:var(--bone);font-family:var(--disp);font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+.empty.down strong{color:var(--alert)}
+.empty code{color:var(--amber);font-size:10.5px;letter-spacing:0}
+
+/* ---------- map ---------- */
+.map-wrap{position:relative;min-height:0;min-width:0}
+#map{
+  position:absolute;inset:0;
+  background-color:#060A0F;
+  background-image:
+    linear-gradient(rgba(28,42,56,.55) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(28,42,56,.55) 1px,transparent 1px);
+  background-size:64px 64px;
+}
+.leaflet-container{background:transparent;font-family:var(--mono)}
+.leaflet-control-attribution{background:rgba(7,11,16,.82)!important;color:#4A5C70!important;font-size:9px!important}
+.leaflet-control-attribution a{color:#6E8093!important}
+.leaflet-bar{border:1px solid var(--grid)!important}
+.leaflet-bar a{background:#0E1620!important;color:var(--bone)!important;border-bottom-color:var(--grid)!important}
+.leaflet-bar a:hover{background:#16222E!important}
+
+/* signature: heading-aligned track glyphs */
+.mark{position:relative;width:18px;height:18px}
+.mark .rot{will-change:transform;line-height:0}
+.mark svg{display:block;overflow:visible}
+.mark .body{fill:var(--amber);stroke:#070B10;stroke-width:.7}
+.mark.sea .body{fill:var(--cyan)}
+.mark.warn .body{fill:var(--alert)}
+.mark.civil{opacity:.72}
+.mark.civil .rot{transform-origin:9px 9px}
+.mark.civil .body{fill:var(--mute);stroke-width:.5}
+.mark.civil.tanker .body{fill:var(--oil)}
+.mark.civil .halo{stroke:var(--oil)}
+.mark.on .body{stroke:var(--bone);stroke-width:1.4}
+.mark .halo{fill:none;stroke:var(--amber);stroke-width:1;opacity:0}
+.mark.on .halo{opacity:.75;animation:halo 2.4s ease-out infinite}
+.mark.sea.on .halo{stroke:var(--cyan)}
+@keyframes halo{0%{r:7;opacity:.7}100%{r:20;opacity:0}}
+.tag{
+  position:absolute;left:11px;top:-6px;white-space:nowrap;
+  font-size:9px;letter-spacing:.09em;color:var(--amber);
+  text-shadow:0 0 4px #070B10,0 0 4px #070B10;pointer-events:none;
+}
+.mark.sea .tag{color:var(--cyan)}
+.mark.warn .tag{color:var(--alert)}
+
+/* detail card */
+.card{
+  position:absolute;right:14px;bottom:14px;width:288px;z-index:600;
+  background:rgba(14,22,32,.95);border:1px solid var(--grid);border-top:2px solid var(--amber);
+  padding:13px 14px;backdrop-filter:blur(3px);
+}
+.card.sea{border-top-color:var(--cyan)}
+.card[hidden]{display:none}
+.card-x{position:absolute;top:8px;right:9px;background:none;border:none;color:var(--mute);cursor:pointer;font-size:14px;line-height:1}
+.card-x:hover{color:var(--bone)}
+.card-eyebrow{font-size:9px;letter-spacing:.22em;color:var(--mute);text-transform:uppercase}
+.card-id{font-family:var(--disp);font-size:27px;font-weight:700;letter-spacing:.09em;line-height:1.05;margin:3px 0 2px}
+.card-desc{font-size:10.5px;color:var(--mute);letter-spacing:.05em;line-height:1.5;margin-bottom:10px}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--grid)}
+.cell{background:var(--plot);padding:7px 9px}
+.cell-k{font-size:8.5px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
+.cell-v{font-family:var(--disp);font-size:16px;letter-spacing:.05em;margin-top:1px}
+.card-note{margin-top:9px;font-size:9.5px;color:var(--alert);letter-spacing:.09em;text-transform:uppercase}
+
+/* sea-layer caveat */
+.caveat{
+  position:absolute;left:14px;bottom:14px;z-index:600;max-width:290px;
+  background:rgba(14,22,32,.93);border:1px solid var(--grid);border-left:2px solid var(--cyan);
+  padding:9px 11px;font-size:9.5px;line-height:1.65;color:var(--mute);letter-spacing:.05em;
+}
+.caveat b{color:var(--cyan);letter-spacing:.16em;text-transform:uppercase;font-size:9px;display:block;margin-bottom:3px}
+.caveat button{background:none;border:none;color:var(--mute);cursor:pointer;text-decoration:underline;padding:0;margin-top:5px;font-size:9.5px}
+.caveat button:hover{color:var(--bone)}
+.caveat[hidden]{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  body{overflow:auto;overflow-x:hidden}
+  .shell{height:auto;min-height:100%}
+  .strip{flex-wrap:wrap;min-height:0}
+  .brand{min-width:0;flex:1 1 100%;border-right:none;border-bottom:1px solid var(--grid);padding:9px 14px}
+  .readouts{flex:1 1 100%;overflow-x:auto;border-bottom:1px solid var(--grid)}
+  .readout{flex:1 0 auto;padding:6px 14px}
+  .readout-v{font-size:18px}
+  .feeds{flex:1 1 100%;flex-direction:row;gap:16px;padding:7px 14px;flex-wrap:wrap}
+  .board{grid-template-columns:1fr;grid-template-rows:auto auto}
+  .rail{border-right:none;border-top:1px solid var(--grid);order:2}
+  .map-wrap{order:1;height:58vh;min-height:300px}
+  .list{max-height:none}
+  .card{width:auto;left:12px;right:12px;bottom:12px}
+  .caveat{display:none}
+  .leaflet-control-attribution{max-width:62vw}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
 </head>
-<body class="p-3">
-  <div id="app" class="max-w-3xl mx-auto">
-    <header class="flex flex-wrap justify-between items-center gap-2 mb-4 py-2">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-amber-400">Hormuz Watch</h1>
-        <p class="text-xs text-slate-400">Iran Conflict • Strait of Hormuz Monitor • Updated 2 Aug 2026</p>
-      </div>
-      <div class="flex gap-2 items-center text-xs">
-        <span id="lastUpdate" class="text-slate-400">—</span>
-        <button onclick="refreshAll()" class="bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded font-medium">Refresh</button>
-      </div>
-    </header>
+<body>
+<div class="shell">
 
-    <div class="mb-4 p-3 rounded-lg bg-red-950/60 border border-red-800 text-sm">
-      <strong class="text-red-300">CURRENT STATUS:</strong>
-      <span> Active low-intensity hostilities continue. IRGC claims control of Hormuz and issues radio orders requiring approval for transit. Two new incidents reported 1 Aug (UKMTO). Trump indicated outlines of a regional deal and pause on new US strikes. Shipping remains heavily disrupted; oil prices elevated.</span>
+  <header class="strip">
+    <div class="brand">
+      <span class="brand-name">Track Board</span>
+      <span class="brand-sub">Military air &amp; sea</span>
     </div>
+    <div class="readouts">
+      <div class="readout"><span class="readout-k">Air tracks</span><span class="readout-v v-air" id="n-air">—</span></div>
+      <div class="readout"><span class="readout-k">Navy</span><span class="readout-v v-sea" id="n-sea">—</span></div>
+      <div class="readout"><span class="readout-k" id="k-zone">Zone traffic</span><span class="readout-v v-sea" id="n-zone">—</span></div>
+      <div class="readout"><span class="readout-k">Tankers</span><span class="readout-v v-oil" id="n-tank">—</span></div>
+      <div class="readout"><span class="readout-k">Flagged</span><span class="readout-v v-alert" id="n-flag">—</span></div>
+      <div class="readout"><span class="readout-k">In view</span><span class="readout-v" id="n-view">—</span></div>
+      <div class="readout"><span class="readout-k">Next refresh</span><span class="readout-v" id="n-tick">—</span></div>
+    </div>
+    <div class="feeds">
+      <span class="feed"><i class="led" id="led-air"></i> ADS-B · airplanes.live</span>
+      <span class="feed"><i class="led" id="led-sea"></i> AIS Baltic · digitraffic</span>
+      <span class="feed"><i class="led" id="led-ais"></i> <span id="lab-ais">AIS zones · Open Waters · connecting</span></span>
+    </div>
+  </header>
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-      <div class="kpi rounded-lg p-3">
-        <div class="text-xs text-slate-400 uppercase">Risk Level</div>
-        <div class="text-2xl font-bold text-red-400">HIGH</div>
+  <div class="board">
+    <aside class="rail">
+      <div class="controls">
+        <input class="search" id="q" type="search" placeholder="Callsign, hex, reg, type, ship name" aria-label="Filter tracks">
+        <div class="toggles">
+          <button class="tog t-air" id="t-air" aria-pressed="true">Air</button>
+          <button class="tog t-sea" id="t-sea" aria-pressed="true">Navy</button>
+          <button class="tog t-civil" id="t-civil" aria-pressed="true">Civil</button>
+          <button class="tog t-alert" id="t-alert" aria-pressed="false">Flagged only</button>
+          <button class="tog" id="t-trail" aria-pressed="true">Trails</button>
+          <button class="tog t-all" id="t-all" aria-pressed="false">All traffic</button>
+        </div>
+        <div class="band">
+          <span class="band-lab">Watch zones — all traffic kept inside</span>
+          <div class="toggles" id="zones"></div>
+        </div>
+        <div class="band">
+          <div class="band-row">
+            <span class="band-lab">Max altitude</span>
+            <span class="band-val" id="alt-val">60 000 ft</span>
+          </div>
+          <input type="range" id="alt" min="0" max="60000" step="1000" value="60000" aria-label="Maximum altitude filter">
+        </div>
       </div>
-      <div class="kpi rounded-lg p-3">
-        <div class="text-xs text-slate-400 uppercase">Documented Attacks</div>
-        <div class="text-2xl font-bold text-amber-400">15+</div>
+
+      <div class="list-head">
+        <span id="list-count">Tracks</span>
+        <div class="sorts">
+          <button class="sort" data-sort="alert" aria-pressed="true">Flag</button>
+          <button class="sort" data-sort="alt" aria-pressed="false">Alt</button>
+          <button class="sort" data-sort="spd" aria-pressed="false">Spd</button>
+          <button class="sort" data-sort="id" aria-pressed="false">ID</button>
+        </div>
       </div>
-      <div class="kpi rounded-lg p-3">
-        <div class="text-xs text-slate-400 uppercase">Oil Impact</div>
-        <div class="text-2xl font-bold text-orange-400">Severe</div>
+      <div class="note" id="note" hidden></div>
+      <div class="list" id="list" role="listbox" aria-label="Live track list"></div>
+    </aside>
+
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div class="caveat" id="caveat">
+        <b>What this board can see</b>
+        Combatants switch AIS off underway — that is deliberate, and no AIS feed can see through it. What does transmit is support and auxiliary shipping: USNS and Military Sealift Command hulls, coast guard cutters, tenders, oilers, and warships entering port or transiting congested straits.
+        <br><br>Inside each watch zone every transmitting vessel is kept, live from Open Waters AIS — tankers in crude, other civil traffic in grey. The free stream covers the watch zones, not the whole world; All traffic also keeps every civil vessel in Baltic waters. Positions can be late or missing, and none of this is for navigation.
+        <button id="caveat-x">Dismiss</button>
       </div>
-      <div class="kpi rounded-lg p-3">
-        <div class="text-xs text-slate-400 uppercase">Aircraft (region)</div>
-        <div class="text-2xl font-bold text-cyan-400" id="kpiAir">—</div>
+      <div class="card" id="card" hidden>
+        <button class="card-x" id="card-x" aria-label="Close track detail">✕</button>
+        <span class="card-eyebrow" id="c-eyebrow">Air track</span>
+        <div class="card-id" id="c-id">—</div>
+        <div class="card-desc" id="c-desc">—</div>
+        <div class="card-grid" id="c-grid"></div>
+        <div class="card-note" id="c-note" hidden></div>
       </div>
     </div>
-
-    <div class="bg-slate-900 rounded-lg border border-slate-700 p-3 mb-4">
-      <h2 class="text-sm font-semibold mb-2 text-slate-300">Strait of Hormuz — Traffic Separation Scheme</h2>
-      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Strait_of_Hormuz-svg-en.svg/960px-Strait_of_Hormuz-svg-en.svg.png" alt="Strait of Hormuz map with shipping lanes" class="w-full rounded border border-slate-700" />
-      <p class="text-[10px] text-slate-500 mt-2">Geographically accurate map of the Strait of Hormuz showing the Traffic Separation Scheme (TSS) shipping lanes between Iran and the Musandam Peninsula (Oman).</p>
-    </div>
-
-    <div class="bg-slate-900 rounded-lg border border-slate-700 p-3 mb-4">
-      <h2 class="text-sm font-semibold mb-2 text-slate-300">Key Facts</h2>
-      <ul class="text-xs space-y-2 text-slate-400">
-        <li class="alert-high pl-2">IRGC Navy asserts direct control; commercial vessels told passage requires Iranian approval.</li>
-        <li class="alert-high pl-2">1 Aug: Two UKMTO incidents — one near-miss explosion, one tanker hit (engine room damage).</li>
-        <li class="alert-med pl-2">Trump (1 Aug): Mideast allies reached “outlines of a deal”; US to hold new strikes for now.</li>
-        <li class="alert-med pl-2">June MoU collapsed after Iran resumed pressure tactics on shipping.</li>
-        <li class="alert-low pl-2">Conflict ongoing since late Feb 2026. ~20% of global oil normally transits Hormuz.</li>
-        <li class="alert-low pl-2">Reported seafarer deaths: 17+ since start of crisis (open-source tallies).</li>
-      </ul>
-    </div>
-
-    <div class="bg-slate-900 rounded-lg border border-slate-700 p-3 mb-4">
-      <h2 class="text-sm font-semibold mb-3 text-slate-300">Timeline (selected)</h2>
-      <div class="space-y-2 text-xs">
-        <div class="flex gap-3"><span class="text-slate-500 w-24 shrink-0">1–2 Aug</span><span>IRGC control claims continue. Two new strait incidents reported by UKMTO. Trump signals possible pause on new strikes amid regional deal talks.</span></div>
-        <div class="flex gap-3"><span class="text-slate-500 w-24 shrink-0">Late Jul</span><span>Sustained US airstrike campaign (multiple consecutive nights). Additional tanker attacks. Oil prices climb above $100.</span></div>
-        <div class="flex gap-3"><span class="text-slate-500 w-24 shrink-0">13–14 Jul</span><span>Iran attacks ≥3 commercial vessels (incl. Emirati tankers). CENTCOM strikes Iranian assets used to threaten shipping.</span></div>
-        <div class="flex gap-3"><span class="text-slate-500 w-24 shrink-0">6–7 Jul</span><span>Three ships attacked after Iran accused them of unauthorized transit. Trump declares truce over; major escalation begins.</span></div>
-        <div class="flex gap-3"><span class="text-slate-500 w-24 shrink-0">17 Jun</span><span>US–Iran MoU signed (mediated via Pakistan) to end fighting and restore Hormuz traffic. Deal later collapses.</span></div>
-        <div class="flex gap-3"><span class="text-slate-500 w-24 shrink-0">28 Feb</span><span>US–Israel air campaign against Iran begins. Iran moves to restrict / close Hormuz. Crisis starts.</span></div>
-      </div>
-    </div>
-
-    <div class="bg-slate-900 rounded-lg border border-slate-700 p-3">
-      <h2 class="text-sm font-semibold mb-2 text-slate-300">Military Aircraft in Region (<span id="airCount">0</span>)</h2>
-      <div class="overflow-auto max-h-48">
-        <table class="w-full text-xs">
-          <thead><tr class="text-slate-500 text-left"><th>Callsign</th><th>ICAO</th><th>Alt</th><th>Spd</th></tr></thead>
-          <tbody id="airTable"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <p class="text-[10px] text-slate-600 mt-4 text-center">
-      Aircraft data: OpenSky / ADS-B (Persian Gulf bounding box). Events compiled from open-source reporting (UKMTO, AP, Al Jazeera, CENTCOM, Wikipedia crisis page). Not official or complete.
-    </p>
   </div>
+</div>
 
-  <script>
-    const HORMUZ = { lamin: 24.0, lomin: 55.5, lamax: 28.5, lomax: 60.5 };
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+"use strict";
 
-    async function fetchAir() {
-      try {
-        const url = `https://opensky-network.org/api/states/all?lamin=${HORMUZ.lamin}&lomin=${HORMUZ.lomin}&lamax=${HORMUZ.lamax}&lomax=${HORMUZ.lomax}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(res.status);
-        const data = await res.json();
-        const aircraft = (data.states || []).map(s => ({
-          icao: s[0],
-          callsign: (s[1] || '').trim(),
-          alt: s[7],
-          spd: s[9]
-        })).filter(a => a.icao);
-        document.getElementById('kpiAir').textContent = aircraft.length;
-        document.getElementById('airCount').textContent = aircraft.length;
-        document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
-        renderAir(aircraft);
-      } catch (e) {
-        try {
-          const res2 = await fetch('/.netlify/functions/mil');
-          const data2 = await res2.json();
-          const aircraft = (data2.ac || []).filter(a => {
-            return a.lat >= HORMUZ.lamin && a.lat <= HORMUZ.lamax && a.lon >= HORMUZ.lomin && a.lon <= HORMUZ.lomax;
-          }).map(a => ({
-            icao: a.hex,
-            callsign: (a.flight || '').trim(),
-            alt: a.alt_baro || a.alt_geom,
-            spd: a.gs
-          }));
-          document.getElementById('kpiAir').textContent = aircraft.length;
-          document.getElementById('airCount').textContent = aircraft.length;
-          document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString() + ' (proxy)';
-          renderAir(aircraft);
-        } catch (e2) {
-          document.getElementById('lastUpdate').textContent = 'Air data unavailable';
-          document.getElementById('kpiAir').textContent = '—';
-        }
+/* ============ config ============ */
+var AIR_URL  = "https://api.airplanes.live/v2/mil";
+var AIS_POS  = "https://meri.digitraffic.fi/api/ais/v1/locations";
+var AIS_META = "https://meri.digitraffic.fi/api/ais/v1/vessels";
+var AIR_MS = 15000, AIS_MS = 30000, META_MS = 300000;
+var TRAIL_MAX = 45;
+
+/* Open Waters AIS native stream. No key or account; anonymous limits are
+   2 streams, 20 msg/s and 100 square degrees of subscribed area. */
+var AIS_WS = "wss://ais.openwaters.io/v1/stream";
+var AIS_AREA_MAX = 100;
+var AIS_POS_TYPES = {PositionReport:1, StandardClassBPositionReport:1,
+                     ExtendedClassBPositionReport:1, LongRangeAisBroadcastMessage:1};
+
+/* AIS ship types that self-declare as military or state security traffic */
+var SHIP_TYPES = {35:"Military operations",51:"Search and rescue",55:"Law enforcement"};
+
+/* Hull-prefix and keyword matching. Support ships (USNS, RFA) register as
+   cargo or tanker, so type 35 alone misses most of what actually transmits. */
+var NAVY_PREFIX = /^\s*(USS|USNS|USCGC|USCG|HMS|HMCS|HMAS|HMNZS|RFA|FGS|FS|ITS|HNLMS|HDMS|HNOMS|HSWMS|ARA|BAP|BRP|KRI|INS|JS|ROKS|TCG|ORP|ESPS|NRP|LE|CCG)\b/i;
+var NAVY_WORD   = /\b(NAVY|NAVAL|WARSHIP|FRIGATE|DESTROYER|CORVETTE|SUBMARINE|PATROL|COAST GUARD|COASTGUARD|CUTTER|MILITARY|FLEET AUX|FLEET TENDER)\b/i;
+
+/* MMSI maritime identification digits → operator nation, navies of note */
+var MID = {
+  338:"United States",366:"United States",367:"United States",368:"United States",
+  369:"United States",379:"United States",
+  232:"United Kingdom",233:"United Kingdom",234:"United Kingdom",235:"United Kingdom",
+  227:"France",228:"France",226:"France",
+  211:"Germany",218:"Germany",
+  273:"Russia",
+  412:"China",413:"China",414:"China",
+  431:"Japan",432:"Japan",
+  440:"South Korea",441:"South Korea",
+  244:"Netherlands",245:"Netherlands",246:"Netherlands",
+  247:"Italy",224:"Spain",225:"Spain",
+  316:"Canada",503:"Australia",512:"New Zealand",
+  271:"Turkey",237:"Greece",239:"Greece",240:"Greece",241:"Greece",
+  428:"Israel",419:"India",
+  261:"Poland",230:"Finland",265:"Sweden",266:"Sweden",
+  257:"Norway",258:"Norway",259:"Norway",219:"Denmark",220:"Denmark",
+  276:"Estonia",275:"Latvia",277:"Lithuania",272:"Ukraine",
+  510:"Micronesia",563:"Singapore",525:"Indonesia",508:"Brunei",
+  636:"Liberia",538:"Marshall Islands"
+};
+
+function nationOf(mmsi){ return MID[Math.floor(Number(mmsi)/1000000)] || null; }
+
+/* ---- watch zones: inside these, ALL traffic is kept, not just military ---- */
+var ZONES = [
+  {id:"hormuz", name:"Strait of Hormuz",  short:"Hormuz",     box:[[24.4,54.4],[27.3,58.2]], on:true},
+  {id:"bam",    name:"Bab el-Mandeb",     short:"Bab el-Mandeb", box:[[11.5,42.0],[14.5,44.5]], on:false},
+  {id:"taiwan", name:"Taiwan Strait",     short:"Taiwan",     box:[[22.0,117.0],[26.5,122.0]], on:false}
+];
+
+function zoneAt(lat, lon){
+  for(var i=0;i<ZONES.length;i++){
+    var z = ZONES[i];
+    if(!z.on) continue;
+    if(lat >= z.box[0][0] && lat <= z.box[1][0] && lon >= z.box[0][1] && lon <= z.box[1][1]) return z;
+  }
+  return null;
+}
+
+/* AIS ship type → plain label. Tanker traffic is the point of a chokepoint view. */
+function typeLabel(t){
+  if(t === null || t === undefined) return null;
+  if(SHIP_TYPES[t]) return SHIP_TYPES[t];
+  if(t >= 80 && t <= 89) return "Tanker";
+  if(t >= 70 && t <= 79) return "Cargo";
+  if(t >= 60 && t <= 69) return "Passenger";
+  if(t >= 40 && t <= 49) return "High-speed craft";
+  if(t === 30) return "Fishing";
+  if(t === 31 || t === 32) return "Towing";
+  if(t === 33) return "Dredger";
+  if(t === 50) return "Pilot";
+  if(t === 52) return "Tug";
+  if(t === 53) return "Port tender";
+  if(t === 36) return "Sailing";
+  if(t === 37) return "Pleasure craft";
+  if(t >= 90 && t <= 99) return "Other";
+  return "Unspecified";
+}
+function isTanker(t){ return t >= 80 && t <= 89; }
+
+/* Returns a category label when the vessel reads as military/state, else null. */
+function classify(name, type){
+  var n = (name || "").trim();
+  if(SHIP_TYPES[type]) return SHIP_TYPES[type];
+  if(NAVY_PREFIX.test(n)) return "Naval vessel";
+  if(NAVY_WORD.test(n)) return "Naval or state vessel";
+  return null;
+}
+
+/* ============ state ============ */
+var tracks = {};                 // key -> track object
+var trails = {};                 // key -> [[lat,lon],...]
+var meta   = {};                 // mmsi -> vessel metadata
+var marks  = {};                 // military key -> divIcon marker
+var dots   = {};                 // civil key -> canvas circleMarker
+var regCount = 0;
+var sel = null, sortKey = "alert";
+var show = {air:true, sea:true, civil:true, allTraffic:false, alertOnly:false, trails:true};
+var MAX_REG = 30000;      // hard ceiling on stored vessels
+var CIVIL_STALE_MS = 20*60*1000;
+var q = "", maxAlt = 60000;
+var nextAt = Date.now() + AIR_MS;
+var feed = {air:{state:"pending",why:""}, sea:{state:"pending",why:""}, ais:{state:"pending",why:""}};
+var seaReg = {};      // mmsi -> merged vessel record from any AIS source
+var ws = null, wsRetry = 0, wsTimer = null, aisSeen = 0, aisLimits = null;
+var STALE_MS = 45*60*1000;
+
+/* ============ map ============ */
+var map = L.map("map",{zoomControl:true, worldCopyJump:true, preferCanvas:true})
+           .setView([38,10],3);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{
+  attribution:'Tiles &copy; CARTO · ADS-B: airplanes.live · AIS: Fintraffic / digitraffic.fi · ' +
+              '<a href="https://openwaters.io/ais/" target="_blank" rel="noopener">Open Waters AIS</a>',
+  subdomains:"abcd", maxZoom:18
+}).addTo(map);
+var trailLayer = L.layerGroup().addTo(map);
+var zoneLayer  = L.layerGroup().addTo(map);
+var dotLayer   = L.layerGroup().addTo(map);
+var markLayer  = L.layerGroup().addTo(map);
+
+function paintZones(){
+  zoneLayer.clearLayers();
+  ZONES.forEach(function(z){
+    if(!z.on) return;
+    zoneLayer.addLayer(L.rectangle([[z.box[0][0],z.box[0][1]],[z.box[1][0],z.box[1][1]]],{
+      color:"#4FD5C8", weight:1, dashArray:"5 5", fill:true,
+      fillColor:"#4FD5C8", fillOpacity:.035, interactive:false
+    }));
+  });
+}
+
+/* ============ helpers ============ */
+function $(id){ return document.getElementById(id); }
+function num(v){ return typeof v === "number" && isFinite(v); }
+function fmt(v){ return num(v) ? v.toLocaleString("en-US") : "—"; }
+function clean(s){ return (s||"").trim(); }
+
+function altOf(t){ return t.alt === "ground" ? 0 : (num(t.alt) ? t.alt : null); }
+
+var AIR_SVG = '<svg width="18" height="18" viewBox="-9 -9 18 18">'+
+  '<circle class="halo" cx="0" cy="0" r="7"/>'+
+  '<path class="body" d="M0 -7.5 L5 6 L0 3 L-5 6 Z"/></svg>';
+var SEA_SVG = '<svg width="16" height="16" viewBox="-8 -8 16 16">'+
+  '<circle class="halo" cx="0" cy="0" r="6"/>'+
+  '<path class="body" d="M0 -6.5 L3.4 1 L3.4 6 L-3.4 6 L-3.4 1 Z"/></svg>';
+
+var CIVIL_SVG = '<svg width="11" height="11" viewBox="-8 -8 16 16">'+
+  '<circle class="halo" cx="0" cy="0" r="6"/>'+
+  '<path class="body" d="M0 -6.5 L3.4 1 L3.4 6 L-3.4 6 L-3.4 1 Z"/></svg>';
+
+function iconFor(t, isSel, zoom){
+  var cls = "mark" + (t.kind === "sea" ? " sea" : "") + (t.civil ? " civil" : "") +
+            (t.tanker ? " tanker" : "") + (t.warn ? " warn" : "") + (isSel ? " on" : "");
+  var named = t.civil ? (zoom >= 9 || isSel) : (zoom >= 6 || isSel);
+  var label = named ? '<span class="tag">'+esc(t.id)+'</span>' : "";
+  var rot = num(t.hdg) ? t.hdg : 0;
+  var svg = t.civil ? CIVIL_SVG : (t.kind === "sea" ? SEA_SVG : AIR_SVG);
+  return L.divIcon({
+    className:"", iconSize:[18,18], iconAnchor:[9,9],
+    html:'<div class="'+cls+'">'+
+         '<div class="rot" style="transform:rotate('+rot+'deg)">'+svg+'</div>'+label+'</div>'
+  });
+}
+
+/* ============ ingest ============ */
+function ingestAir(list){
+  var seen = {};
+  list.forEach(function(a){
+    if(!num(a.lat) || !num(a.lon)) return;
+    var key = "A:" + a.hex;
+    seen[key] = 1;
+    var flags = a.dbFlags || 0;
+    tracks[key] = {
+      key:key, kind:"air",
+      id: clean(a.flight) || clean(a.r) || (a.hex||"").toUpperCase(),
+      sub: [clean(a.t), clean(a.r), (a.hex||"").toUpperCase()].filter(Boolean).join(" · "),
+      desc: clean(a.desc) || "Type not in database",
+      lat:a.lat, lon:a.lon, hdg:a.track,
+      alt:a.alt_baro, spd:a.gs, squawk:clean(a.squawk),
+      emg: (a.emergency && a.emergency !== "none") ? a.emergency : null,
+      interesting: !!(flags & 2),
+      seen: a.seen,
+      warn: (a.emergency && a.emergency !== "none") || !!(flags & 2)
+    };
+    push(key, a.lat, a.lon);
+  });
+  drop("A:", seen);
+}
+
+/* Fold one observation into the registry. Sources are partial and arrive out of
+   order, so every field is merged rather than replaced.
+   Anything that is neither military nor inside a watch zone is dropped here
+   rather than stored — this gate is what keeps memory bounded. */
+function upsertSea(mmsi, o, src){
+  if(!mmsi) return;
+  var r = seaReg[mmsi];
+  if(!r){
+    if(!show.allTraffic){
+      var mil = classify(o.name, o.shipType);
+      var inZone = num(o.lat) && num(o.lon) && zoneAt(o.lat, o.lon);
+      if(!mil && !inZone) return;
+    }
+    regCount++;
+    if(regCount > MAX_REG) return;   // pruner will make room shortly
+    r = seaReg[mmsi] = {mmsi:mmsi};
+  }
+  ["name","callSign","dest","imo","draught","shipType"].forEach(function(f){
+    if(o[f] !== undefined && o[f] !== null && o[f] !== "") r[f] = o[f];
+  });
+  if(num(o.lat) && num(o.lon)){ r.lat = o.lat; r.lon = o.lon; r.t = Date.now(); }
+  if(num(o.spd)) r.spd = o.spd;
+  if(num(o.hdg)) r.hdg = o.hdg;
+  r.src = src;
+  r.cat = classify(r.name, r.shipType);
+}
+
+/* Drop the least recently updated civil records when over the ceiling.
+   Military records are never evicted by pressure, only by staleness. */
+function pruneReg(){
+  var keys = Object.keys(seaReg);
+  regCount = keys.length;
+  if(regCount <= MAX_REG) return;
+  var civ = keys.filter(function(k){ return !seaReg[k].cat; })
+                .sort(function(a,b){ return (seaReg[a].t||0) - (seaReg[b].t||0); });
+  var drop = regCount - Math.floor(MAX_REG * 0.9);
+  for(var i=0;i<drop && i<civ.length;i++){
+    delete seaReg[civ[i]]; delete trails["S:"+civ[i]];
+  }
+  regCount = Object.keys(seaReg).length;
+}
+
+function ingestSea(features){
+  features.forEach(function(f){
+    var p = f.properties || {}, c = (f.geometry||{}).coordinates;
+    if(!c || !num(c[1]) || !num(c[0])) return;
+    var m = meta[p.mmsi] || {};
+    upsertSea(p.mmsi, {
+      name: clean(m.name), callSign: clean(m.callSign), dest: clean(m.destination),
+      imo: m.imo, draught: m.draught, shipType: m.shipType,
+      lat: c[1], lon: c[0], spd: p.sog,
+      hdg: (num(p.heading) && p.heading < 360) ? p.heading : p.cog
+    }, "digitraffic");
+  });
+  syncSea();
+}
+
+/* Registry → track store. Military vessels anywhere, all vessels inside a zone. */
+function syncSea(){
+  var seen = {}, now = Date.now();
+  pruneReg();
+  Object.keys(seaReg).forEach(function(mmsi){
+    var r = seaReg[mmsi];
+    if(!num(r.lat) || !num(r.lon)) return;
+
+    var zone = zoneAt(r.lat, r.lon);
+    var mil = !!r.cat;
+    var maxAge = mil ? STALE_MS : (zone ? STALE_MS : CIVIL_STALE_MS);
+    if(now - (r.t||0) > maxAge){ delete seaReg[mmsi]; delete trails["S:"+mmsi]; return; }
+    if(!mil && !zone && !show.allTraffic){ delete seaReg[mmsi]; delete trails["S:"+mmsi]; return; }
+
+    var key = "S:" + mmsi;
+    seen[key] = 1;
+    var nation = nationOf(mmsi);
+    var tl = typeLabel(r.shipType);
+    var civil = !r.cat;
+    tracks[key] = {
+      key:key, kind:"sea", civil:civil, tanker: isTanker(r.shipType),
+      id: clean(r.name) || String(mmsi),
+      sub: [r.cat || tl, nation, zone ? zone.short : null].filter(Boolean).join(" · "),
+      desc: (r.cat || tl || "Vessel") + (nation ? " · " + nation : "") +
+            (r.dest ? " · bound for " + r.dest : ""),
+      lat:r.lat, lon:r.lon, hdg:r.hdg, alt:null, spd:r.spd,
+      mmsi:mmsi, imo:r.imo, dest:r.dest, draught:r.draught,
+      nation:nation, cat:r.cat, typeLabel:tl, zone: zone ? zone.name : null, src:r.src,
+      warn: !civil && (r.shipType === 35 || NAVY_PREFIX.test(clean(r.name)))
+    };
+    push(key, r.lat, r.lon);
+  });
+  drop("S:", seen);
+}
+
+function push(key, lat, lon){
+  var t = trails[key] || (trails[key] = []);
+  var last = t[t.length-1];
+  if(last && Math.abs(last[0]-lat) < 1e-5 && Math.abs(last[1]-lon) < 1e-5) return;
+  t.push([lat,lon]);
+  if(t.length > TRAIL_MAX) t.shift();
+}
+
+function drop(prefix, seen){
+  Object.keys(tracks).forEach(function(k){
+    if(k.indexOf(prefix) === 0 && !seen[k]){ delete tracks[k]; delete trails[k]; }
+  });
+}
+
+/* ============ filtering ============ */
+function passes(t, needle){
+  if(t.kind === "air" && !show.air) return false;
+  if(t.kind === "sea" && t.civil && !show.civil) return false;
+  if(t.kind === "sea" && !t.civil && !show.sea) return false;
+  if(show.alertOnly && !t.warn) return false;
+  if(t.kind === "air"){
+    var a = altOf(t);
+    if(a !== null && a > maxAlt) return false;
+  }
+  if(needle && (t.id + " " + t.sub + " " + t.desc).toLowerCase().indexOf(needle) < 0) return false;
+  return true;
+}
+
+/* Military tracks are collected globally; civil tracks only within the padded
+   viewport. Without that split, all-traffic mode would sort tens of thousands
+   of records on every repaint. */
+function collect(){
+  var needle = q.toLowerCase();
+  var vb = map.getBounds().pad(0.25);
+  var mil = [], civ = [], civTotal = 0, civInView = 0;
+  var CIV_CAP = 9000;
+  var keys = Object.keys(tracks);
+  for(var i=0;i<keys.length;i++){
+    var t = tracks[keys[i]];
+    if(!passes(t, needle)) continue;
+    if(t.civil){
+      civTotal++;
+      if(vb.contains([t.lat,t.lon])){
+        civInView++;
+        if(civ.length < CIV_CAP) civ.push(t);
       }
+    } else {
+      mil.push(t);
     }
+  }
+  return {mil:mil, civ:civ, civTotal:civTotal, civInView:civInView, vb:vb};
+}
 
-    function renderAir(aircraft) {
-      const tbody = document.getElementById('airTable');
-      tbody.innerHTML = '';
-      aircraft.forEach(a => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="py-0.5">${a.callsign || '—'}</td><td>${a.icao || '—'}</td><td>${a.alt ? Math.round(a.alt) : '—'}</td><td>${a.spd ? Math.round(a.spd) : '—'}</td>`;
-        tbody.appendChild(tr);
-      });
+function sortRows(rows){
+  var by = {
+    alert:function(a,b){ return (b.warn?1:0)-(a.warn?1:0) || (altOf(b)||0)-(altOf(a)||0) || a.id.localeCompare(b.id); },
+    alt:  function(a,b){ return (altOf(b)||-1)-(altOf(a)||-1); },
+    spd:  function(a,b){ return (b.spd||0)-(a.spd||0); },
+    id:   function(a,b){ return a.id.localeCompare(b.id); }
+  };
+  return rows.sort(by[sortKey] || by.alert);
+}
+
+/* ============ render ============ */
+/* Civil vessels draw as canvas circles — thousands of divIcons would stall the
+   main thread. Directional glyphs stay for military traffic and the selection. */
+function civilStyle(t, isSel){
+  return {
+    radius: isSel ? 5 : (map.getZoom() < 7 ? 2 : 3),
+    color: isSel ? "#E5EAF0" : (t.tanker ? "#B5763A" : "#6E8093"),
+    weight: isSel ? 1.4 : .6,
+    fillColor: t.tanker ? "#B5763A" : "#6E8093",
+    fillOpacity: .7
+  };
+}
+
+function render(){
+  var c = collect();
+  var zoom = map.getZoom();
+  var rows = sortRows(c.mil).concat(sortRows(c.civ.slice(0, 300)));
+
+  /* civil budget scales with zoom — a world view cannot usefully show 20k dots */
+  var budget = zoom < 4 ? 0 : zoom < 6 ? 1200 : zoom < 9 ? 4000 : 8000;
+  var keepM = {}, keepC = {}, shown = 0;
+
+  for(var i=0;i<c.mil.length;i++){
+    var t = c.mil[i];
+    if(!c.vb.contains([t.lat,t.lon]) && sel !== t.key) continue;
+    keepM[t.key] = 1;
+    var m = marks[t.key];
+    if(!m){
+      m = marks[t.key] = L.marker([t.lat,t.lon],{icon:iconFor(t, sel===t.key, zoom), keyboard:false});
+      m.on("click", (function(k){ return function(){ select(k, false); }; })(t.key));
+      markLayer.addLayer(m);
+    } else {
+      m.setLatLng([t.lat,t.lon]);
+      m.setIcon(iconFor(t, sel===t.key, zoom));
     }
+  }
 
-    function refreshAll() {
-      fetchAir();
+  for(var j=0;j<c.civ.length;j++){
+    var v = c.civ[j];
+    var isSel = sel === v.key;
+    if(shown >= budget && !isSel) continue;
+    shown++;
+    keepC[v.key] = 1;
+    var d = dots[v.key];
+    if(!d){
+      d = dots[v.key] = L.circleMarker([v.lat,v.lon], civilStyle(v, isSel));
+      d.on("click", (function(k){ return function(){ select(k, false); }; })(v.key));
+      dotLayer.addLayer(d);
+    } else {
+      d.setLatLng([v.lat,v.lon]);
+      d.setStyle(civilStyle(v, isSel));
+      d.setRadius(civilStyle(v, isSel).radius);
     }
+  }
 
-    fetchAir();
-    setInterval(fetchAir, 45000);
-  </script>
+  Object.keys(marks).forEach(function(k){
+    if(!keepM[k]){ markLayer.removeLayer(marks[k]); delete marks[k]; }
+  });
+  Object.keys(dots).forEach(function(k){
+    if(!keepC[k]){ dotLayer.removeLayer(dots[k]); delete dots[k]; }
+  });
+
+  /* Trails are for military and the selection only — per-vessel polylines for
+     thousands of merchant ships is the single most expensive thing possible. */
+  trailLayer.clearLayers();
+  if(show.trails){
+    c.mil.forEach(function(t){ addTrail(t); });
+    if(sel && tracks[sel] && tracks[sel].civil) addTrail(tracks[sel]);
+  }
+
+  paintList(rows);
+  paintCounts(c, rows);
+  paintNote(c, shown, zoom);
+  if(sel && tracks[sel]) paintCard(tracks[sel]);
+}
+
+function addTrail(t){
+  var pts = trails[t.key];
+  if(!pts || pts.length < 2) return;
+  trailLayer.addLayer(L.polyline(pts,{
+    color: t.warn ? "#C4433A" : (t.civil ? "#B5763A" : (t.kind === "sea" ? "#4FD5C8" : "#E8B33C")),
+    weight: sel === t.key ? 1.8 : 1,
+    opacity: sel === t.key ? .85 : .3,
+    interactive:false
+  }));
+}
+
+var noteHold = 0;
+function flashNote(msg){
+  var el = $("note");
+  el.hidden = false; el.textContent = msg;
+  noteHold = Date.now() + 8000;
+}
+
+function paintNote(c, shown, zoom){
+  if(Date.now() < noteHold) return;
+  var el = $("note"), hidden = (c.civInView || 0) - shown;
+  if(!show.civil || c.civTotal === 0){ el.hidden = true; return; }
+  if(zoom < 4){
+    el.hidden = false;
+    el.textContent = "Civil traffic suppressed at this zoom — zoom in to resolve";
+    return;
+  }
+  if(hidden > 0){
+    el.hidden = false;
+    el.textContent = hidden.toLocaleString("en-US") + " civil tracks in view not drawn — zoom in to resolve";
+    return;
+  }
+  var off = c.civTotal - (c.civInView || 0);
+  if(off > 0){
+    el.hidden = false;
+    el.textContent = off.toLocaleString("en-US") + " civil tracks held outside the viewport";
+    return;
+  }
+  el.hidden = true;
+}
+
+function paintCounts(c, rows){
+  var all = Object.keys(tracks).map(function(k){ return tracks[k]; });
+  var air = 0, navy = 0, zone = 0, tank = 0, flag = 0;
+  all.forEach(function(t){
+    if(t.kind === "air"){ air++; }
+    else if(t.civil){ zone++; if(t.tanker) tank++; }
+    else { navy++; }
+    if(t.warn) flag++;
+  });
+  var inview = c.mil.length + c.civ.length;
+  var live = ZONES.filter(function(z){ return z.on; });
+  $("k-zone").textContent = show.allTraffic ? "Civil vessels"
+    : live.length === 1 ? live[0].short + " traffic" : "Zone traffic";
+  $("n-air").textContent = air;
+  $("n-sea").textContent = navy;
+  $("n-zone").textContent = zone.toLocaleString("en-US");
+  $("n-tank").textContent = tank.toLocaleString("en-US");
+  $("n-flag").textContent = flag;
+  $("n-view").textContent = inview;
+  $("list-count").textContent = rows.length + (rows.length === 1 ? " track" : " tracks");
+}
+
+function paintList(rows){
+  var list = $("list");
+  if(!rows.length){
+    var down = [];
+    if(show.air && feed.air.state === "fail") down.push({n:"ADS-B (api.airplanes.live)", w:feed.air.why});
+    if(show.sea && feed.sea.state === "fail") down.push({n:"AIS (meri.digitraffic.fi)", w:feed.sea.why});
+    if((show.sea || show.civil) && feed.ais.state === "fail") down.push({n:"AIS (ais.openwaters.io)", w:feed.ais.why});
+    if(down.length){
+      list.innerHTML = '<div class="empty down"><strong>Feed unreachable</strong>'+
+        down.map(function(d){ return esc(d.n)+' failed — '+esc(d.w)+'.'; }).join('<br>')+
+        '<br><br>A blocked request usually means the page is running inside a sandbox that '+
+        'restricts outbound connections. Serve this file from your own host and the feeds resolve. '+
+        'Open the browser console to confirm whether the failure is CSP, CORS, or DNS.</div>';
+      return;
+    }
+    if(feed.air.state === "pending" && feed.sea.state === "pending"){
+      list.innerHTML = '<div class="empty"><strong>Acquiring</strong>Waiting on the first poll of both feeds.</div>';
+      return;
+    }
+    list.innerHTML = '<div class="empty"><strong>No tracks match</strong>'+
+      'Clear the search box, widen the altitude ceiling, or switch a layer back on. '+
+      'Military traffic also genuinely thins out — a quiet board is a real reading.</div>';
+    return;
+  }
+  var html = rows.slice(0,400).map(function(t){
+    var alt = altOf(t);
+    var right = t.kind === "air"
+      ? '<b>'+(alt === 0 ? "GND" : (alt === null ? "—" : fmt(alt)))+'</b> ft<br>'+(num(t.spd)?Math.round(t.spd):"—")+' kt'
+      : '<b>'+(num(t.spd)?t.spd.toFixed(1):"—")+'</b> kt<br>'+(t.dest ? t.dest.slice(0,12) : "—");
+    return '<div class="row'+(t.kind === "sea" ? " sea":"")+(t.civil ? " civil":"")+(t.tanker ? " tanker":"")+(t.warn ? " warn":"")+(sel===t.key ? " on":"")+
+      '" role="option" tabindex="0" aria-selected="'+(sel===t.key)+'" data-k="'+t.key+'">'+
+      '<svg class="glyph" viewBox="-9 -9 18 18" style="transform:rotate('+(num(t.hdg)?t.hdg:0)+'deg)">'+
+        '<path fill="currentColor" d="'+(t.kind === "sea" ? "M0 -6.5 L3.4 1 L3.4 6 L-3.4 6 L-3.4 1 Z" : "M0 -7.5 L5 6 L0 3 L-5 6 Z")+'"/></svg>'+
+      '<div><div class="id">'+esc(t.id)+'</div><div class="sub">'+esc(t.sub)+'</div></div>'+
+      '<div class="nums">'+right+'</div></div>';
+  }).join("");
+  list.innerHTML = html;
+}
+
+function esc(s){
+  return String(s||"").replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+  });
+}
+
+function cell(k,v){ return '<div class="cell"><div class="cell-k">'+k+'</div><div class="cell-v">'+v+'</div></div>'; }
+
+function paintCard(t){
+  var card = $("card");
+  card.hidden = false;
+  card.className = "card" + (t.kind === "sea" ? " sea" : "");
+  $("c-eyebrow").textContent = t.kind === "sea" ? "Sea track · AIS" : "Air track · ADS-B";
+  $("c-id").textContent = t.id;
+  $("c-desc").textContent = t.desc;
+  var alt = altOf(t), g;
+  if(t.kind === "air"){
+    g = cell("Altitude", alt === 0 ? "GND" : (alt === null ? "—" : fmt(alt)+" ft")) +
+        cell("Ground speed", num(t.spd) ? Math.round(t.spd)+" kt" : "—") +
+        cell("Track", num(t.hdg) ? Math.round(t.hdg)+"°" : "—") +
+        cell("Squawk", t.squawk || "—") +
+        cell("Position", t.lat.toFixed(3)+", "+t.lon.toFixed(3)) +
+        cell("Last seen", num(t.seen) ? Math.round(t.seen)+" s ago" : "—");
+  } else {
+    g = cell("Speed", num(t.spd) ? t.spd.toFixed(1)+" kt" : "—") +
+        cell("Course", num(t.hdg) ? Math.round(t.hdg)+"°" : "—") +
+        cell("Type", t.typeLabel || t.cat || "—") +
+        cell("Flag", t.nation || "Unknown MID") +
+        cell("Draught", num(t.draught) ? (t.draught/10).toFixed(1)+" m" : "—") +
+        cell("Destination", esc(t.dest) || "—");
+  }
+  $("c-grid").innerHTML = g;
+  var note = $("c-note");
+  if(t.emg){ note.hidden = false; note.textContent = "Emergency squawk · " + t.emg; }
+  else if(t.interesting){ note.hidden = false; note.textContent = "Tagged of interest in ADS-B database"; }
+  else if(t.kind === "sea" && t.warn){ note.hidden = false; note.textContent = "Declared military operations"; }
+  else note.hidden = true;
+}
+
+function select(key, fly){
+  sel = key;
+  var t = tracks[key];
+  if(t && fly) map.setView([t.lat,t.lon], Math.max(map.getZoom(), 7), {animate:true});
+  render();
+}
+function deselect(){ sel = null; $("card").hidden = true; render(); }
+
+/* ============ feeds ============ */
+function led(id, ok){
+  var el = $(id);
+  el.className = "led " + (ok ? "ok pulse" : "bad");
+  if(ok) setTimeout(function(){ el.className = "led ok"; }, 950);
+}
+
+function paintFeeds(){
+  var el = $("led-ais"), lab = $("lab-ais"), s = feed.ais.state;
+  el.className = "led" + (s === "ok" ? " ok" : s === "fail" ? " bad" : "");
+  lab.textContent = s === "ok"
+    ? "AIS zones · Open Waters · " + aisSeen.toLocaleString("en-US") + " msgs"
+    : s === "fail" ? "AIS zones · Open Waters · " + feed.ais.why
+    : s === "off" ? "AIS zones · Open Waters · " + (feed.ais.why || "off")
+    : "AIS zones · Open Waters · connecting";
+}
+
+function pollAir(){
+  fetch(AIR_URL, {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(d){
+      ingestAir(d.ac || d.aircraft || []);
+      feed.air = {state:"ok", why:""};
+      led("led-air", true); render();
+    })
+    .catch(function(e){
+      feed.air = {state:"fail", why:(e && e.message) || "request blocked"};
+      led("led-air", false); render();
+    })
+    .finally(function(){ nextAt = Date.now() + AIR_MS; });
+}
+
+function pollMeta(){
+  return fetch(AIS_META, {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(list){ list.forEach(function(v){ meta[v.mmsi] = v; }); });
+}
+
+function pollSea(){
+  fetch(AIS_POS, {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(d){
+      ingestSea(d.features || []);
+      feed.sea = {state:"ok", why:""};
+      led("led-sea", true); render();
+    })
+    .catch(function(e){
+      feed.sea = {state:"fail", why:(e && e.message) || "request blocked"};
+      led("led-sea", false); render();
+    });
+}
+
+/* ============ Open Waters AIS: watch-zone vessels over websocket ============ */
+/* The free stream needs no key but caps the subscribed area, so it follows the
+   active watch zones. Messages fold into the registry and the board syncs on a timer. */
+function zoneBoxes(){
+  return ZONES.filter(function(z){ return z.on; }).map(function(z){
+    return [z.box[0][0], z.box[0][1], z.box[1][0], z.box[1][1]];   // minLat, minLon, maxLat, maxLon
+  });
+}
+function boxArea(b){ return Math.abs(b[2]-b[0]) * Math.abs(b[3]-b[1]); }
+
+function subscribeAIS(){
+  if(!ws || ws.readyState !== 1) return;
+  var boxes = zoneBoxes();
+  if(!boxes.length){
+    ws.send(JSON.stringify({type:"unsubscribe"}));
+    feed.ais = {state:"off", why:"turn on a watch zone"};
+    paintFeeds(); return;
+  }
+  var cap = (aisLimits && num(aisLimits.area)) ? aisLimits.area : AIS_AREA_MAX;
+  var area = boxes.reduce(function(s,b){ return s + boxArea(b); }, 0);
+  if(area > cap){
+    feed.ais = {state:"fail", why:"zones exceed the free area limit"};
+    paintFeeds(); return;
+  }
+  ws.send(JSON.stringify({type:"subscribe", bbox:boxes, snapshot:true}));
+}
+
+function okLat(v){ return num(v) && Math.abs(v) <= 90; }
+function okLon(v){ return num(v) && Math.abs(v) <= 180; }
+
+function onAISEvent(d){
+  var msg = d.message || {};
+  var mmsi = d.mmsi || msg.UserID;
+  if(!mmsi) return;
+  aisSeen++;
+  if(feed.ais.state !== "ok"){ feed.ais = {state:"ok", why:""}; }
+  var lat = okLat(d.lat) ? d.lat : undefined, lon = okLon(d.lon) ? d.lon : undefined;
+  var t = d.msg_type;
+
+  if(t === "ShipStaticData"){
+    upsertSea(mmsi, {
+      name: clean(msg.Name), callSign: clean(msg.CallSign),
+      dest: clean(msg.Destination), imo: msg.ImoNumber || null, shipType: msg.Type,
+      draught: num(msg.MaximumStaticDraught) && msg.MaximumStaticDraught > 0
+               ? Math.round(msg.MaximumStaticDraught * 10) : null,   // board stores decimetres
+      lat: lat, lon: lon
+    }, "openwaters");
+    return;
+  }
+  if(t === "StaticDataReport"){
+    var a = msg.ReportA || {}, b = msg.ReportB || {};
+    upsertSea(mmsi, {
+      name: a.Valid === false ? "" : clean(a.Name),
+      callSign: b.Valid === false ? "" : clean(b.CallSign),
+      shipType: b.Valid === false ? null : b.ShipType,
+      lat: lat, lon: lon
+    }, "openwaters");
+    return;
+  }
+  if(!AIS_POS_TYPES[t]) return;
+  var plat = okLat(msg.Latitude) ? msg.Latitude : lat;
+  var plon = okLon(msg.Longitude) ? msg.Longitude : lon;
+  if(!num(plat) || !num(plon)) return;
+  upsertSea(mmsi, {
+    lat: plat, lon: plon,
+    spd: num(msg.Sog) && msg.Sog < 102.3 ? msg.Sog : null,
+    hdg: (num(msg.TrueHeading) && msg.TrueHeading < 360) ? msg.TrueHeading
+         : (num(msg.Cog) && msg.Cog < 360 ? msg.Cog : null)
+  }, "openwaters");
+}
+
+function connectAIS(){
+  clearTimeout(wsTimer);
+  try{ if(ws){ ws.onclose = null; ws.close(); } }catch(e){}
+  if(!zoneBoxes().length){ ws = null; feed.ais = {state:"off", why:"turn on a watch zone"}; paintFeeds(); return; }
+  feed.ais = {state:"pending", why:""};
+  paintFeeds();
+
+  var sock;
+  try{ sock = new WebSocket(AIS_WS); }
+  catch(e){ ws = null; feed.ais = {state:"fail", why:"websocket blocked"}; paintFeeds(); return; }
+  ws = sock;
+
+  sock.onopen = function(){ subscribeAIS(); };
+
+  sock.onmessage = function(ev){
+    if(sock !== ws) return;
+    var d;
+    try{ d = JSON.parse(ev.data); }catch(e){ return; }
+    if(d.type === "welcome"){
+      aisLimits = d.limits || null;
+      wsRetry = 0;
+      if(feed.ais.state === "pending"){ feed.ais = {state:"ok", why:""}; paintFeeds(); }
+      return;
+    }
+    if(d.type === "error"){
+      feed.ais = {state:"fail", why:String(d.message || d.error || "stream error")};
+      paintFeeds(); return;
+    }
+    if(d.type === "event") onAISEvent(d);
+  };
+
+  sock.onerror = function(){
+    if(sock !== ws) return;
+    feed.ais = {state:"fail", why:"websocket error"};
+    paintFeeds();
+  };
+
+  sock.onclose = function(ev){
+    if(sock !== ws) return;
+    feed.ais = {state:"fail", why: ev && ev.code === 1008 ? "limit reached, retrying" : "connection closed, retrying"};
+    paintFeeds();
+    wsRetry++;
+    wsTimer = setTimeout(connectAIS, Math.min(60000, 3000 * Math.pow(2, Math.min(wsRetry, 5))));
+  };
+}
+
+/* ============ events ============ */
+$("q").addEventListener("input", function(e){ q = e.target.value; render(); });
+
+$("alt").addEventListener("input", function(e){
+  maxAlt = +e.target.value;
+  $("alt-val").textContent = maxAlt >= 60000 ? "60 000 ft" : maxAlt.toLocaleString("en-US").replace(/,/g," ") + " ft";
+  render();
+});
+
+[["t-air","air"],["t-sea","sea"],["t-civil","civil"],["t-alert","alertOnly"],["t-trail","trails"],["t-all","allTraffic"]].forEach(function(p){
+  $(p[0]).addEventListener("click", function(){
+    show[p[1]] = !show[p[1]];
+    this.setAttribute("aria-pressed", String(show[p[1]]));
+    if(p[1] === "allTraffic"){
+      if(show.allTraffic) flashNote("Free Open Waters stream covers the watch zones; all traffic adds Baltic civil vessels");
+      syncSea();
+    }
+    render();
+  });
+});
+
+/* Zone buttons: click toggles the zone, click again while active flies to it. */
+(function buildZones(){
+  var wrap = $("zones");
+  ZONES.forEach(function(z){
+    var b = document.createElement("button");
+    b.className = "tog t-zone";
+    b.textContent = z.short;
+    b.setAttribute("aria-pressed", String(z.on));
+    b.title = z.on ? "Active — click to fly here, shift-click to turn off" : "Click to watch this zone";
+    b.addEventListener("click", function(e){
+      if(z.on && !e.shiftKey){ flyZone(z); return; }
+      z.on = !z.on;
+      b.setAttribute("aria-pressed", String(z.on));
+      b.title = z.on ? "Active — click to fly here, shift-click to turn off" : "Click to watch this zone";
+      paintZones(); syncSea(); render();
+      if(ws && ws.readyState === 1) subscribeAIS(); else connectAIS();
+      if(z.on) flyZone(z);
+    });
+    wrap.appendChild(b);
+  });
+})();
+
+function flyZone(z){
+  map.fitBounds([[z.box[0][0],z.box[0][1]],[z.box[1][0],z.box[1][1]]], {padding:[24,24]});
+}
+
+Array.prototype.forEach.call(document.querySelectorAll(".sort"), function(btn){
+  btn.addEventListener("click", function(){
+    sortKey = btn.dataset.sort;
+    Array.prototype.forEach.call(document.querySelectorAll(".sort"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    render();
+  });
+});
+
+$("list").addEventListener("click", function(e){
+  var row = e.target.closest(".row");
+  if(row) select(row.dataset.k, true);
+});
+$("list").addEventListener("keydown", function(e){
+  if(e.key !== "Enter" && e.key !== " ") return;
+  var row = e.target.closest(".row");
+  if(row){ e.preventDefault(); select(row.dataset.k, true); }
+});
+
+$("card-x").addEventListener("click", deselect);
+$("caveat-x").addEventListener("click", function(){ $("caveat").hidden = true; });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") deselect(); });
+map.on("moveend zoomend", render);
+
+setInterval(function(){
+  var s = Math.max(0, Math.ceil((nextAt - Date.now())/1000));
+  $("n-tick").textContent = s + "s";
+}, 500);
+
+/* ============ boot ============ */
+paintZones();
+paintFeeds();
+pollAir();
+setInterval(pollAir, AIR_MS);
+pollMeta().then(pollSea).catch(function(e){
+  feed.sea = {state:"fail", why:(e && e.message) || "request blocked"};
+  led("led-sea", false); render();
+});
+setInterval(pollSea, AIS_MS);
+setInterval(function(){ pollMeta(); }, META_MS);
+connectAIS();
+
+/* the AIS stream rolls in continuously; sync and repaint on a fixed cadence */
+setInterval(function(){
+  if(feed.ais.state === "ok"){ syncSea(); paintFeeds(); render(); }
+}, 4000);
+
+})();
+</script>
 </body>
 </html>
